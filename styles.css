@@ -214,3 +214,6 @@ nav .badge{display:none}
 .probe-link{background:transparent;text-align:left;border:0;padding:4px;color:#144dc5}
 tr.chosen{background:#eff5ff}
 @media(max-width:650px){#map-tools{padding:0 14px 12px}#map-note{width:100%}#google-map{height:365px}}
+
+#google-map .probe-label{z-index:2}
+#google-map .probe-label.compact{min-width:15px}

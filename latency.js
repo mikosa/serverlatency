@@ -134,7 +134,8 @@ function chooseProbe(id,index,showPopup=true) {
 function createProbeMap(g) {
   const root = $('#google-map')
   const map = new g.Map(root,{
-    center:{lat:17,lng:10},zoom:1,minZoom:0,maxZoom:17,
+    center:{lat:17,lng:10},zoom:1,minZoom:0,maxZoom:17,isFractionalZoomEnabled:true,
+    restriction:{latLngBounds:{north:85,south:-85,west:-180,east:180},strictBounds:false},
     streetViewControl:false,mapTypeControl:false,fullscreenControl:true,
     zoomControl:true,gestureHandling:'cooperative',clickableIcons:false,
     styles:[
@@ -189,7 +190,12 @@ function createProbeMap(g) {
       bounds.extend(probe(row))
       if (row.dest) bounds.extend(edge(row))
     }
-    map.fitBounds(bounds,35)
+    const span = bounds.toSpan()
+    if (span.lng()>230 && root.clientWidth>0) {
+      // Fit a single world across a wide panel, leaving space for the labels.
+      const zoom = Math.log2(root.clientWidth/256)
+      map.moveCamera({center:bounds.getCenter(),zoom:Math.max(0,zoom)})
+    } else map.fitBounds(bounds,35)
   }
   function open() {
     if (!anchor) return
@@ -235,7 +241,8 @@ function createProbeMap(g) {
       button.setAttribute('aria-label',button.title)
       button.onclick = ()=>chooseProbe(r.id,reports[active].rows.has(r.id)?active:1-active)
       g.OverlayView.preventMapHitsAndGesturesFrom(button)
-      holder.append(leader,button)
+      holder.prepend(leader)
+      holder.append(button)
       points.push({position,button,leader,chosen})
     }
     overlay.draw()
@@ -243,6 +250,10 @@ function createProbeMap(g) {
     previous=reports
     lastMode=mode
   }
+  const resize = new ResizeObserver(()=>{
+    if (root.clientWidth && reports.length && !$('#results').hidden) fit()
+  })
+  resize.observe(root)
   $('#fit').onclick = ()=>{popup.close();fit()}
   layer.onchange = ()=>display()
   map.addListener('click',()=>popup.close())
