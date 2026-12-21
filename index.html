@@ -1,168 +1,27 @@
-<!DOCTYPE html>
-<html>
-
-<head>
-    <meta charset="utf-8">
-    <title>Server Latency and IP Location Website Speed </title>
-    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.1.2/css/bootstrap.min.css"
-        integrity="sha384-Smlep5jCw/wG7hdkwQ/Z5nLIefveQRIY9nfy6xoR1uRYBtpZgI6339F5dgvm/e9B" crossorigin="anonymous">
-    <script src="https://code.jquery.com/jquery-3.3.1.slim.min.js"
-        integrity="sha384-q8i/X+965DzO0rT7abK41JStQIAqVgRVzpbzo5smXKp4YfRvH+8abtTE1Pi6jizo"
-        crossorigin="anonymous"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.14.3/umd/popper.min.js"
-        integrity="sha384-ZMP7rVo3mIykV+2+9J3UJ46jBk0WLaUAdn689aCwoqbBJiSnjAK/l8WvCWPIPm49"
-        crossorigin="anonymous"></script>
-    <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.1.2/js/bootstrap.min.js"
-        integrity="sha384-o+RDsa0aLu++PJvFqy8fFScvbHFLtbvScb8AjopnFD+iEQ7wo/CG0xlczd+2O/em"
-        crossorigin="anonymous"></script>
-
-    <title>Simple Map</title>
-    <style>
-        /* Always set the map height explicitly to define the size of the div
-       * element that contains the map. */
-
-        #map {
-            height: 60%;
-            width: 90%;
-        }
-
-        /* Optional: Makes the sample page fill the window. */
-
-        html,
-        body {
-            height: 100%;
-            width: 100%;
-            margin: 0;
-            padding: 0;
-        }
-    </style>
-    <!-- Global site tag (gtag.js) - Google Analytics -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=UA-127393281-1"></script>
-    <script>
-        window.dataLayer = window.dataLayer || [];
-        function gtag() { dataLayer.push(arguments); }
-        gtag('js', new Date());
-
-        gtag('config', 'UA-127393281-1');
-    </script>
-
-</head>
-
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ServerLatency | Global latency test</title>
+<meta name="description" content="Test website response times around the world. Compare two websites by location, review DNS and TCP timings and download a CSV report.">
+<link rel="stylesheet" href="styles.css"><script defer src="latency.js"></script>
 <body>
-    <div class="container">
-        <div class="border ">
-            <h1 class="display-6">Server Latency Test</h1>
-            <a>Using HTTP/S Requests</a>
-            <!-- <p class="lead">Findout where a website is served from</p> -->
-            <div class="input-group mb-4">
-                <input type="url" class="form-control" placeholder="Ex: https://www.serverlatency.com"
-                    aria-label="Website URL" aria-describedby="button-addon2" id="domain">
-                <div class="input-group-append">
-                    <button class="btn btn-primary" type="button" id="button-addon2" onclick="render_map()">Lookup
-                        Server Locations</button>
-                </div>
-            </div>
-            <!-- <div class="alert alert-info alert-dismissible show" role="alert">
-                <div class="row">
-                    <div class="col-md-8 ">
-                        I built this service to help me learn and take data driven decisions
+<header><nav><svg style="width:34px" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#1d64ff"/><path d="M4 19H11L15 8L21 28L25 16L28 19H32" stroke="white" fill="none" stroke-width="2.5" stroke-linejoin="round"/></svg><strong>Server<span>Latency</span></strong><button onclick="document.querySelector('dialog').showModal()">How it works</button></nav></header>
+<main><h1>Global latency test</h1><p>Measure response times around the world or compare two websites. Use public URLs only.</p>
+<form><input required aria-label="Website URL" placeholder="Enter a website URL" value="www.serverlatency.com" maxlength="1024"><input hidden aria-label="Comparison URL" placeholder="Second website URL"><button type="button" id="compare">＋ Compare</button><button class="primary">Run test →</button></form>
+<div id="status" role="status"></div>
+<div id="results"><div id="report" class="line"><h2 id="domains"></h2><div class="actions"><select id="view" hidden aria-label="Site shown on map and ranking"><option value="0">Map A</option><option value="1">Map B</option></select><select id="metric" aria-label="Map and ranking metric"><option value="4">TTFB</option><option value="6">Total time</option><option value="1">DNS</option><option value="2">TCP</option><option value="3">Wait</option></select><button id="csv">↓ Export CSV</button></div></div>
+<section id="stats"></section><p id="network"></p>
+<div class="split"><section class="geo"><div class="line pad"><h2>Global overview</h2><div class="key"></div></div>
+<div id="map"><svg viewBox="0 0 720 322" aria-hidden="true"><defs><pattern patternUnits="userSpaceOnUse" id="land" width="5" height="5"><circle cx="2.5" cy="2.5" r="1.8" fill="#b9cbe1"/></pattern></defs>
+<g fill="url(#land)" transform="translate(360 168) scale(2 -2)">
+<path d="M-168 65L-165 71 -145 70 -132 69 -124 72 -112 68 -98 72 -95 64 -84 68 -79 62 -94 59 -83 52 -76 55 -78 63 -66 58 -62 52 -52 47 -64 47 -71 42 -75 40 -81 31 -80 25 -84 30 -93 29 -98 25 -96 19 -90 18 -87 22 -86 15 -78 9 -82 7 -92 15 -105 20 -115 32 -123 38 -125 48 -133 54 -140 60 -151 60 -164 54 -157 61Z M-81 8L-72 12 -60 9 -49 1 -44 -3 -35 -6 -40 -19 -49 -26 -54 -34 -64 -41 -69 -52 -65 -56 -74 -53 -75 -41 -71 -30 -71 -18 -81 -6Z M-73 78L-55 83 -20 81 -18 72 -43 59 -53 64 -57 74Z M-120 74L-110 79 -83 82 -79 75 -95 74Z M-80 73L-70 74 -62 64 -71 65Z M-85 23L-75 21 -72 19 -81 20Z M-25 66L-13 66 -18 63 -24 64Z"/>
+<path d="M-10 36L-9 44 -2 44 -5 49 8 54 12 57 21 55 29 60 22 65 15 56 5 58 6 63 19 70 30 71 40 66 54 69 65 68 73 73 83 71 103 77 114 73 130 71 143 73 161 69 172 70 180 65 165 60 158 51 160 61 141 58 136 53 143 50 136 43 129 41 126 34 122 40 120 36 123 30 117 23 108 21 109 12 105 9 99 15 104 2 100 4 96 16 90 22 86 21 80 8 76 10 72 20 66 25 58 25 50 29 56 23 52 17 44 13 35 30 33 32 35 37 27 36 24 42 22 37 16 44 18 39 12 42 8 45 1 41 -6 36Z M-6 50L-5 59 1 52 -1 50Z M-11 51L-9 55 -6 54 -7 51Z M-17 15L-17 22 -8 31 0 36 11 37 12 32 20 33 26 31 33 31 43 12 51 12 49 6 42 -2 39 -12 34 -19 35 -24 27 -33 18 -35 12 -23 13 -11 8 3 1 5 -9 4Z M44 -25L43 -17 50 -12 48 -23Z M130 31L140 37 144 45 146 43 141 34Z M119 18L125 13 125 6 121 10Z M94 6L107 -6 115 -8 107 -9 99 -3Z M109 2L117 7 119 0 115 -4 109 -3Z M130 -2L141 -3 151 -10 143 -9Z M112 -22L123 -15 132 -12 138 -17 142 -10 147 -19 154 -27 150 -36 142 -39 134 -34 131 -31 115 -35Z M144 -41L149 -42 147 -44Z M166 -46L174 -40 177 -35 178 -39 170 -47Z"/></g></svg></div><p id="hint"></p></section>
+<section class="pad"><div class="line"><h2>By location</h2><small>Fastest first</small></div><div id="rank"></div></section></div>
 
-                        <br /> More requested options coming soon.
-                        <br /> Thank you for all the people that already donated.
-                    </div>
-                    <div class="col-md-2 ml-auto ">
-                        <button type="button" class="btn btn-outline-info" data-toggle="modal" data-target="#myModal">
-                            Contact Me
-                        </button>
-                    </div>
-                </div>
-                <div class="row">
-         
-
-                    <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                        <span aria-hidden="true">&times;</span>
-                    </button>
-                    <div class="col-md-12">
-                        <div>
-                            <form action="https://www.paypal.com/cgi-bin/webscr" method="post" target="_top">
-                                <input type="hidden" name="cmd" value="_s-xclick">
-                                <input type="hidden" name="hosted_button_id" value="SLDCU2F9VSE54">
-                                <input type="image" src="https://www.paypalobjects.com/en_US/i/btn/btn_donate_SM.gif"
-                                    border="0" name="submit" alt="PayPal - The safer, easier way to pay online!">
-                                <img alt="" border="0" src="https://www.paypalobjects.com/en_US/i/scr/pixel.gif"
-                                    width="1" height="1">
-                            </form>
-                        </div>
-                    </div>
-                </div>
-            </div> -->
-
-            <div class='Row'>
-                <div class="alert alert-warning alert-dismissible show" style="display:none" id="blokk" role="alert1">
-                    <span>IP Owner: </span>
-                    <span id="server"> </span>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- here is the map  -->
-    <div class="container-fluid" id="map" style="display:block"></div>
-
-
-
-    <!-- Modal -->
-    <div class="modal fade" id="myModal" tabindex="-1" role="dialog" aria-labelledby="myModalLabel">
-        <div class="modal-dialog" role="document">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h4 class="modal-title" id="myModalLabel">Contact Me</h4>
-                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                        <span aria-hidden="true">&times;</span>
-                    </button>
-
-                </div>
-                <div class="modal-body">
-                    <div class="form-group">
-                        <div>Send me a message
-                        </div>
-                        <!-- <label for="form_message">Contact Me</label> -->
-                        <textarea id="form_message" name="message" class="form-control"
-                            placeholder="Dont forget your name and email/phone# " rows="4" required="required"
-                            data-error="Please, leave us a message."></textarea>
-                        <div class="help-block with-errors"></div>
-                    </div>
-                    <div id="response">
-
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
-                    <button type="button" class="btn btn-primary" onclick="send_msg()" id=sendmessage>Send</button>
-                </div>
-            </div>
-        </div>
-    </div>
-    <script>
-        $("#domain").keyup(function (event) {
-            if (event.keyCode === 13) {
-                render_map();
-            }
-        });
-
-        $('#myModal').on('hidden.bs.modal', function () {
-
-            $("#form_message").val("");
-            $("#response").html("");
-        })
-    </script>
-    <script
-        src="https://maps.googleapis.com/maps/api/js?key=AIzaSyB8LykWBK3Szo9MB9xpomRaom73FDr0K4M&libraries=visualization"></script>
-    <script src="https://ajax.googleapis.com/ajax/libs/jquery/1.12.4/jquery.min.js"></script>
-    <script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/js/bootstrap.min.js"
-        integrity="sha384-Tc5IQib027qvyjSMfHjOMaLkfuWVxZxUPnCJA7l2mCWNIpG9mGCD8wGNIcPD7Txa"
-        crossorigin="anonymous"></script>
-    <script type="text/javascript" src="googlemap1.js"></script>
-</body>
-
-</html>
+<details open><summary>Timing breakdown</summary><div class="key legend"></div>
+<div class="scroll" tabindex="0" aria-label="Regional timings"><table></table></div>
+<p class="pad">Times in milliseconds. The API reports TTFB as its own phase, separate from wait, DNS and TCP. Bars show the five reported phases in order, scaled to the longest request. A dash indicates missing data.</p></details></div></main>
+<dialog><h2>How it works</h2>
+<p>Run a test to send a public host and optional path to ServerLatency’s regional probes. HTTPS is the default. Use URLs without credentials, query strings or fragments.</p>
+<p>Colored dots mark test locations. Select a row to see the estimated destination in blue. A CDN edge may hide the origin. Labels are approximate.</p>
+<p>Each median uses the available measurements for one site. In comparison mode, switch between A and B on the map and compare matching probes in the table. Sorting uses the selected site.</p>
+<p>The initial example is a saved API response. Live tests replace it. Results arrive together for each site.</p>
+<button class="primary" onclick="this.closest('dialog').close()">Got it</button></dialog>
+</body></html>
