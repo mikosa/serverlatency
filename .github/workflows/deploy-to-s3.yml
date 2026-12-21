@@ -2,32 +2,36 @@ name: Deploy to S3
 
 on:
   push:
-    branches:
-      - master
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: serverlatency-production
+  cancel-in-progress: false
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v2
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v2
+      - uses: actions/checkout@v4
         with:
-          node-version: '16.x'
+          persist-credentials: false
 
-
-      - name: Install AWS CLI
+      - name: Check frontend
         run: |
-          sudo apt-get update && \
-          sudo apt install awscli
+          node --check latency.js
+          test -s index.html
+          test -s styles.css
+          aws --version
 
-      - name: Deploy to S3 
-        run: |
-          aws s3 sync . s3://www.serverlatency.com --exclude "node_modules/*" --exclude ".github/*" --acl public-read --delete
+      - name: Upload assets before switching the homepage
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           AWS_DEFAULT_REGION: us-east-1
+        run: |
+          for file in styles.css latency.js index.html; do
+            aws s3 cp "$file" "s3://www.serverlatency.com/$file" --acl public-read --cache-control 'no-cache' --only-show-errors
+          done
