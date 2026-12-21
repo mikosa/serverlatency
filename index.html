@@ -2,7 +2,7 @@
 <meta name="description" content="Test website response times around the world. Compare two websites by location, review DNS and TCP timings and download a CSV report.">
 <link rel="stylesheet" href="styles.css"><script defer src="latency.js"></script>
 <body>
-<header><nav><svg style="width:34px" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#1d64ff"/><path d="M4 19H11L15 8L21 28L25 16L28 19H32" stroke="white" fill="none" stroke-width="2.5" stroke-linejoin="round"/></svg><strong>Server<span>Latency</span></strong><button onclick="document.querySelector('dialog').showModal()">How it works</button></nav></header>
+<header><nav><svg style="width:34px" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#1d64ff"/><path d="M4 19H11L15 8L21 28L25 16L28 19H32" stroke="white" fill="none" stroke-width="2.5" stroke-linejoin="round"/></svg><strong>Server<span>Latency</span></strong><button id="guide-open" aria-haspopup="dialog" aria-controls="guide">How it works</button></nav></header>
 <main><h1>Global latency test</h1><p>Measure response times around the world or compare two websites. Use public URLs only.</p>
 <form><input required aria-label="Website URL" placeholder="Enter a website URL" value="www.serverlatency.com" maxlength="1024"><input hidden aria-label="Comparison URL" placeholder="Second website URL"><button type="button" id="compare">＋ Compare</button><button class="primary">Run test →</button></form>
 <div id="status" role="status"></div>
@@ -18,10 +18,37 @@
 <details open><summary>Timing breakdown</summary><div class="key legend"></div>
 <div class="scroll" tabindex="0" aria-label="Regional timings"><table></table></div>
 <p class="pad">Times in milliseconds. The API reports TTFB as its own phase, separate from wait, DNS and TCP. Bars show the five reported phases in order, scaled to the longest request. A dash indicates missing data.</p></details></div></main>
-<dialog><h2>How it works</h2>
-<p>Run a test to send a public host and optional path to ServerLatency’s regional probes. HTTPS is the default. Use URLs without credentials, query strings or fragments.</p>
-<p>Colored dots mark test locations. Select a row to see the estimated destination in blue. A CDN edge may hide the origin. Labels are approximate.</p>
-<p>Each median uses the available measurements for one site. In comparison mode, switch between A and B on the map and compare matching probes in the table. Sorting uses the selected site.</p>
-<p>The initial example is a saved API response. Live tests replace it. Results arrive together for each site.</p>
-<button class="primary" onclick="this.closest('dialog').close()">Got it</button></dialog>
+<dialog id="guide" aria-labelledby="guide-title">
+  <div class="guide-head">
+    <h2 id="guide-title">How ServerLatency works</h2>
+    <button type="button" autofocus aria-label="Close guide" onclick="this.closest('dialog').close()">×</button>
+  </div>
+  <div class="guide-body">
+    <p>When you run a test, servers in different regions request your URL. Each one measures how long it takes to get a response. Your own connection isn’t part of that timing.</p>
+    <figure class="timing-card">
+      <figcaption>
+        <div><small id="guide-source"></small><h3 id="guide-route"></h3></div>
+        <div><small>Total</small><strong id="guide-total"></strong></div>
+      </figcaption>
+      <div id="guide-strip" aria-hidden="true"></div>
+      <dl id="guide-times"></dl>
+      <p id="guide-insight"></p>
+    </figure>
+    <details>
+      <summary>What do the map markers mean?</summary>
+      <p>Each colored dot is a test location. Its color follows the thresholds above the map for your chosen metric. Select a dot or a location in the list to see the destination IP and city.</p>
+      <p>The blue ring marks the estimated destination. If a CDN serves the request, the ring may show a nearby cache. The origin server could be elsewhere.</p>
+    </details>
+    <details>
+      <summary>How do I compare two sites?</summary>
+      <p>Select <b>+ Compare</b>, enter the second URL, then run the test. The median is the middle response time across available locations. If coverage differs, compare the paired A and B rows for the same location.</p>
+      <p>Switch between <b>Map A</b> and <b>Map B</b> to change the ranking and map. Both sites stay visible in the timing table.</p>
+    </details>
+    <details>
+      <summary>What can I test?</summary>
+      <p>Use a public domain or path such as <b>example.org/docs</b>. HTTPS is the default. Leave out credentials, custom ports, query strings, fragments and double underscores.</p>
+      <p>The opening report uses saved results. Run a test to get fresh measurements. The report measures response time and excludes browser rendering.</p>
+    </details>
+  </div>
+</dialog>
 </body></html>

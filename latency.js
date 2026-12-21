@@ -193,7 +193,35 @@ function csv() {
   }
   return lines.map(row=>row.map(csvCell).join(',')).join('\r\n')
 }
+function openGuide() {
+  const report = reports[active]
+  const current = !$('#results').hidden && report?.rows.get(selected)
+  const row = current || normalize([{
+    lamb:{lat:-73.58781,long:45.50884},city:'Montreal',
+    time:{wait:102,dns:57,tcp:40,tfb:86,download:14,total:300}
+  }]).rows.values().next().value
+  const descriptions = ['Initial request wait','Look up the IP address','Open the connection',
+    'Wait for the first byte','Receive the response body']
+  $('#guide-source').textContent = current && report.source==='live' ? siteLabel(active)+'Selected result' : 'Saved example'
+  $('#guide-route').textContent = row.name+' → '+row.city
+  $('#guide-total').textContent = ms(row.time.total)
+  $('#guide-times').innerHTML = phases.map((key,i)=>
+    '<div><dt style="--c:'+colors[i]+'"><b>'+labels[key]+'</b><span>'+descriptions[i]+
+    '</span></dt><dd>'+ms(row.time[key])+'</dd></div>').join('')
+  const present = phases.filter(k=>row.time[k]>0)
+  $('#guide-strip').hidden = !present.length
+  $('#guide-strip').innerHTML = present.map(k=>
+    '<span style="--c:'+colors[phases.indexOf(k)]+';flex:'+row.time[k]+'"></span>').join('')
+  const peak = present.sort((a,b)=>row.time[b]-row.time[a])[0]
+  $('#guide-insight').textContent = (peak ? labels[peak]+' was the longest reported phase at '+ms(row.time[peak])+'. ' : '')+
+    'Here, TTFB excludes wait, DNS and TCP. Rounded phases may differ from the total.'
+  const guide = $('#guide')
+  guide.querySelectorAll('details').forEach(el=>el.open=false)
+  guide.showModal()
+  guide.scrollTop = 0
+}
 function init() {
+  $('#guide-open').onclick = openGuide
   const [a,b] = document.querySelectorAll('input')
   const status = $('#status')
   $('.legend').innerHTML = phases.map((k,i)=>'<span style="--c:'+colors[i]+'">'+labels[k]+'</span>').join('')
