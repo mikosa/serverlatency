@@ -35,17 +35,15 @@ jobs:
           for file in styles.css latency.js index.html; do
             aws s3 cp "$file" "s3://www.serverlatency.com/$file" --acl public-read --cache-control 'no-cache' --only-show-errors
           done
+          aws s3 cp index.html "s3://www.serverlatency.com/release.html" --acl public-read --cache-control 'no-cache' --only-show-errors
 
-      - name: Refresh the four frontend paths on CloudFront
+      - name: Refresh CloudFront when a distribution is configured
+        if: ${{ vars.CLOUDFRONT_DISTRIBUTION_ID != '' }}
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           AWS_DEFAULT_REGION: us-east-1
+          DISTRIBUTION: ${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}
         run: |
-          distribution=$(aws cloudfront list-distributions --query "DistributionList.Items[?Aliases.Items && contains(Aliases.Items, 'www.serverlatency.com')].Id" --output text)
-          if [[ ! "$distribution" =~ ^[A-Z0-9]+$ ]]; then
-            echo "::warning::No unique distribution for www.serverlatency.com. Check cache expiry."
-            exit 0
-          fi
-          aws cloudfront create-invalidation --distribution-id "$distribution" \
+          aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION" \
             --paths / /index.html /styles.css /latency.js --query 'Invalidation.Status' --output text
