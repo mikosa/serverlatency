@@ -11,6 +11,7 @@
 <div class="split"><section class="geo"><div class="line pad"><h2>Global overview</h2><div class="key"></div></div>
 <div id="map-tools" hidden>
   <select id="layer" aria-label="Map view">
+    <option value="original" selected>Original</option>
     <option value="latency">Latency</option>
     <option value="routes">Infrastructure</option>
     <option value="edges">CDN destinations</option>
@@ -47,6 +48,7 @@
     </figure>
     <details>
       <summary>What do the map markers mean?</summary>
+      <p>In Original view, red markers show test locations and yellow markers show estimated destinations. A larger circle means a longer time to first byte (TTFB). Circles do not represent physical coverage. Use Fit all to see every location.</p>
       <p>In Latency view, each colored marker represents a test location. Zoom to separate nearby locations. Its color follows the thresholds above the map for your chosen metric. Select a dot or a location in the list to see the destination IP and city.</p>
       <p>Blue rings mark estimated destinations. Infrastructure shows the connections between probes and destinations. Lines connect endpoints, without tracing the actual network route. If a CDN serves the request, the ring may show a nearby cache. The origin server could be elsewhere.</p>
     </details>

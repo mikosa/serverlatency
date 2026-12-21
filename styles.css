@@ -217,3 +217,5 @@ nav .badge{display:none}
 
 #google-map .probe-label{z-index:2}
 #google-map .probe-label.compact{min-width:15px}
+
+#google-map.original-map{height:60vh;min-height:330px}

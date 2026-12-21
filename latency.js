@@ -57,6 +57,7 @@ function normalize(response) {
     const dest = item.serv
     rows.set(id, {id,x,y,time, name:place?.[2] || String(item.region || id),
       city:String(item.city || 'Unknown'), ip:String(item.serverIp || '—'),
+      strokeColor: /^(?:[a-z]{3,20}|#[a-f0-9]{6})$/i.test(item.strokeColor || '') ? item.strokeColor : 'green',
       org:String(item.org || 'Unknown network'),
       dest:coord(dest?.long,dest?.lat) ? dest : null})
   }
@@ -121,7 +122,7 @@ function loadGoogleMap() {
   const script = document.createElement('script')
   script.async = true
   script.onerror = fallback
-  script.src = 'https://maps.googleapis.com/maps/api/js?key=AIzaSyB8LykWBK3Szo9MB9xpomRaom73FDr0K4M&loading=async&callback=showProbeMap'
+  script.src = 'https://maps.googleapis.com/maps/api/js?key=AIzaSyB8LykWBK3Szo9MB9xpomRaom73FDr0K4M&libraries=marker&loading=async&callback=showProbeMap'
   document.head.append(script)
 }
 
@@ -133,18 +134,7 @@ function chooseProbe(id,index,showPopup=true) {
 }
 function createProbeMap(g) {
   const root = $('#google-map')
-  const map = new g.Map(root,{
-    center:{lat:17,lng:10},zoom:1,minZoom:0,maxZoom:17,isFractionalZoomEnabled:true,
-    restriction:{latLngBounds:{north:85,south:-85,west:-180,east:180},strictBounds:false},
-    streetViewControl:false,mapTypeControl:false,fullscreenControl:true,
-    zoomControl:true,gestureHandling:'cooperative',clickableIcons:false,
-    styles:[
-      {featureType:'poi',stylers:[{visibility:'off'}]},
-      {featureType:'transit',stylers:[{visibility:'off'}]},
-      {featureType:'water',stylers:[{color:'#c9e1f7'}]},
-      {featureType:'landscape',stylers:[{color:'#f3f6f9'}]}
-    ]
-  })
+  const map = new g.Map(root,{center:{lat:17,lng:10},zoom:2})
   const popup = new g.InfoWindow({maxWidth:305,ariaLabel:'Location timings'})
   const layer = $('#layer')
   const probe = row=>({lat:row.y,lng:row.x})
@@ -158,7 +148,7 @@ function createProbeMap(g) {
   // Place labels away from collisions and draw short leaders back to exact coordinates.
   overlay.draw = ()=>{
     const projection = overlay.getProjection()
-    if (!projection || !points.length) return
+    if (layer.value==='original' || !projection || !points.length) return
     const occupied = []
     const width = root.clientWidth
     for (const {position,button,leader,chosen} of points) {
@@ -211,12 +201,48 @@ function createProbeMap(g) {
     layer.querySelector('[value="compare"]').disabled = !compare
     if (!compare && layer.value==='compare') layer.value='latency'
     const mode = layer.value
+    root.classList.toggle('original-map',mode==='original')
     $('#map-note').textContent = {latency:'Select a probe for timings',routes:'Blue rings mark destinations',edges:'Estimated edge locations',compare:'Site A / Site B · ms'}[mode]
     popup.close()
     overlays.forEach(o=>o.setMap(null))
     overlays = []
     holder.replaceChildren()
     points = []
+    if (mode==='original') {
+      $('.geo .key').innerHTML = '<span style="--c:red">Probe</span><span style="--c:#e6bf00">Destination</span>'
+      $('#map-note').textContent = 'Larger circles indicate higher TTFB'
+      // Preserve the original framing and the 10 km per millisecond visual scale.
+      const report = reports[active]
+      if (previous!==report || lastMode!==mode) {
+        const first = report.rows.values().next().value
+        map.setCenter({lat:first.y,lng:first.x+25})
+        map.setZoom(2)
+      }
+      previous=report
+      lastMode=mode
+      for (const r of report.rows.values()) {
+        const position = probe(r)
+        points.push({position})
+        if (r.id===selected) anchor = position
+        const marker = (point,strokeColor,title,zIndex)=>{
+          const m = new g.Marker({map,position:point,title,zIndex,
+            icon:{path:g.SymbolPath.CIRCLE,strokeColor,scale:3}})
+          m.addListener('click',()=>chooseProbe(r.id,active))
+          overlays.push(m)
+        }
+        marker(position,'red',r.name+' · '+ms(r.time.tfb),2)
+        if (r.time.tfb!=null) overlays.push(new g.Circle({
+          map,center:position,radius:r.time.tfb*10000,clickable:false,
+          strokeColor:'#FF0000',strokeOpacity:.2,strokeWeight:1,
+          fillColor:'#FF0000',fillOpacity:.05
+        }))
+        if (!r.dest) continue
+        marker(edge(r),'yellow',r.city+' · '+r.ip,1)
+        overlays.push(new g.Polyline({map,path:[position,edge(r)],clickable:false,
+          strokeColor:r.strokeColor,strokeOpacity:1,strokeWeight:2}))
+      }
+      return
+    }
     const show = mode==='compare' ? [...rows,...reports[1-active].rows.values()].filter((r,i,list)=>list.findIndex(s=>s.id===r.id)===i) : [...rows]
     show.sort((a,b)=>Number(b.id===selected)-Number(a.id===selected))
     for (const r of show) {
@@ -251,7 +277,7 @@ function createProbeMap(g) {
     lastMode=mode
   }
   const resize = new ResizeObserver(()=>{
-    if (root.clientWidth && reports.length && !$('#results').hidden) fit()
+    if (layer.value!=='original' && root.clientWidth && reports.length && !$('#results').hidden) fit()
   })
   resize.observe(root)
   $('#fit').onclick = ()=>{popup.close();fit()}
