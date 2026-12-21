@@ -9,6 +9,17 @@
 <div id="results"><div id="report" class="line"><h2 id="domains"></h2><div class="actions"><select id="view" hidden aria-label="Site shown on map and ranking"><option value="0">Map A</option><option value="1">Map B</option></select><select id="metric" aria-label="Map and ranking metric"><option value="4">TTFB</option><option value="6">Total time</option><option value="1">DNS</option><option value="2">TCP</option><option value="3">Wait</option></select><button id="csv">↓ Export CSV</button></div></div>
 <section id="stats"></section><p id="network"></p>
 <div class="split"><section class="geo"><div class="line pad"><h2>Global overview</h2><div class="key"></div></div>
+<div id="map-tools" hidden>
+  <select id="layer" aria-label="Map view">
+    <option value="latency">Latency</option>
+    <option value="routes">Infrastructure</option>
+    <option value="edges">CDN destinations</option>
+    <option value="compare" disabled>Compare A / B</option>
+  </select>
+  <button type="button" id="fit">Fit all</button>
+  <span id="map-note"></span>
+</div>
+<div id="google-map" hidden aria-label="Interactive Google map of test locations"></div>
 <div id="map"><svg viewBox="0 0 720 322" aria-hidden="true"><defs><pattern patternUnits="userSpaceOnUse" id="land" width="5" height="5"><circle cx="2.5" cy="2.5" r="1.8" fill="#b9cbe1"/></pattern></defs>
 <g fill="url(#land)" transform="translate(360 168) scale(2 -2)">
 <path d="M-168 65L-165 71 -145 70 -132 69 -124 72 -112 68 -98 72 -95 64 -84 68 -79 62 -94 59 -83 52 -76 55 -78 63 -66 58 -62 52 -52 47 -64 47 -71 42 -75 40 -81 31 -80 25 -84 30 -93 29 -98 25 -96 19 -90 18 -87 22 -86 15 -78 9 -82 7 -92 15 -105 20 -115 32 -123 38 -125 48 -133 54 -140 60 -151 60 -164 54 -157 61Z M-81 8L-72 12 -60 9 -49 1 -44 -3 -35 -6 -40 -19 -49 -26 -54 -34 -64 -41 -69 -52 -65 -56 -74 -53 -75 -41 -71 -30 -71 -18 -81 -6Z M-73 78L-55 83 -20 81 -18 72 -43 59 -53 64 -57 74Z M-120 74L-110 79 -83 82 -79 75 -95 74Z M-80 73L-70 74 -62 64 -71 65Z M-85 23L-75 21 -72 19 -81 20Z M-25 66L-13 66 -18 63 -24 64Z"/>
@@ -36,13 +47,13 @@
     </figure>
     <details>
       <summary>What do the map markers mean?</summary>
-      <p>Each colored dot is a test location. Its color follows the thresholds above the map for your chosen metric. Select a dot or a location in the list to see the destination IP and city.</p>
-      <p>The blue ring marks the estimated destination. If a CDN serves the request, the ring may show a nearby cache. The origin server could be elsewhere.</p>
+      <p>In Latency view, each colored marker represents a test location. Zoom to separate nearby locations. Its color follows the thresholds above the map for your chosen metric. Select a dot or a location in the list to see the destination IP and city.</p>
+      <p>Blue rings mark estimated destinations. Infrastructure shows the connections between probes and destinations. Lines connect endpoints, without tracing the actual network route. If a CDN serves the request, the ring may show a nearby cache. The origin server could be elsewhere.</p>
     </details>
     <details>
       <summary>How do I compare two sites?</summary>
       <p>Select <b>+ Compare</b>, enter the second URL, then run the test. The median is the middle response time across available locations. If coverage differs, compare the paired A and B rows for the same location.</p>
-      <p>Switch between <b>Map A</b> and <b>Map B</b> to change the ranking and map. Both sites stay visible in the timing table.</p>
+      <p>Switch between <b>Map A</b> and <b>Map B</b> to change the ranking and map. Choose Compare A / B on the map for paired values. Both sites stay visible in the timing table.</p>
     </details>
     <details>
       <summary>What can I test?</summary>

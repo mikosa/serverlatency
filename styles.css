@@ -39,7 +39,7 @@ article small{display:block}
 .key span:before,i{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);margin-right:5px}
 #map{position:relative;margin:auto 0;aspect-ratio:2.23;background:radial-gradient(ellipse,#f1f6fc,white 76%)}
 .geo{display:flex;flex-direction:column}
-svg{display:block;width:100%}
+nav svg,#map svg{display:block;width:100%}
 .dot{position:absolute;transform:translate(-50%,-50%);border:2px solid white;border-radius:50%;padding:0;background:var(--c);width:15px;height:15px;box-shadow:0 0 0 5px color-mix(in srgb,var(--c) 20%,transparent)}
 .dot:hover,.active{outline:2px solid #15233d;background:var(--c);z-index:3}
 .dot:after{content:attr(data-tip);position:absolute;bottom:20px;background:#132542;color:white;padding:5px 9px;white-space:nowrap;border-radius:5px;left:50%;transform:translateX(-50%);display:none;font-size:13px}
@@ -195,3 +195,22 @@ nav .badge{display:none}
 #map .dot{width:10px;height:10px;border-width:1px}
 .key{gap:8px}
 }
+
+#google-map{width:100%;height:clamp(340px,32vw,470px);flex:1 0 auto;background:#e2eef8}
+#map-tools{display:flex;align-items:center;gap:8px;padding:0 20px 14px;flex-wrap:wrap}
+#map-tools select,#map-tools button{padding:7px 10px;font-size:14px}
+#map-note{font-size:13px;color:#526580;margin-left:auto}
+#google-map:not([hidden])~#hint{margin-top:12px}
+#google-map .probe-label{position:absolute;transform:translate(-50%,-50%);border:2px solid white;border-radius:15px;background:#fff;color:#122746;box-shadow:0 1px 6px #0b203a55;white-space:nowrap;padding:3px 6px;font:600 12px/16px system-ui}
+#google-map .probe-label:before{content:'';display:inline-block;background:var(--c);border-radius:50%;height:9px;width:9px;margin-right:4px}
+#google-map .probe-label[aria-pressed=true],#google-map .probe-label:hover{border-color:#164fda;z-index:9}
+#google-map .probe-label:hover{z-index:10}
+#google-map .probe-label.compact{padding:0;width:15px;height:15px;background:var(--c);font-size:0}
+#google-map .compact:before{display:none}
+.map-info{color:#162942;font:14px/1.5 system-ui;min-width:175px;max-width:270px;overflow-wrap:anywhere;padding-bottom:5px}
+.map-info h3{font-size:16px;margin:0 0 5px}
+.map-info div{display:flex;justify-content:space-between;gap:14px}
+.map-info p{font-size:13px;margin:3px 0 7px}
+.probe-link{background:transparent;text-align:left;border:0;padding:4px;color:#144dc5}
+tr.chosen{background:#eff5ff}
+@media(max-width:650px){#map-tools{padding:0 14px 12px}#map-note{width:100%}#google-map{height:365px}}

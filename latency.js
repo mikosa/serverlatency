@@ -96,6 +96,159 @@ let reports = [], active = 0, metric = 'tfb', selected, order = 'tfb', direction
 const limits = () => ['tfb','total'].includes(metric) ? [200,400] : [30,70]
 const color = n => n == null ? '#8392a6' : ['#079a77','#e39313','#e15158'][limits().filter(x=>n>=x).length]
 const siteLabel = i => reports.length>1 ? (i ? 'B · ' : 'A · ') : ''
+
+// Google Maps handles projection and navigation. Keep the static map for offline use.
+let mapUI
+function loadGoogleMap() {
+  const fallback = ()=>{
+    mapUI = null
+    $('#google-map').hidden = $('#map-tools').hidden = true
+    $('#map').hidden = false
+  }
+  window.gm_authFailure = fallback
+  window.showProbeMap = ()=>{
+    if (!window.google?.maps?.OverlayView) return fallback()
+    try {
+      $('#google-map').hidden = $('#map-tools').hidden = false
+      $('#map').hidden = true
+      mapUI = createProbeMap(window.google.maps)
+      if (reports.length) display()
+    } catch (error) {
+      fallback()
+      console.warn('Interactive map unavailable',error.message)
+    }
+  }
+  const script = document.createElement('script')
+  script.async = true
+  script.onerror = fallback
+  script.src = 'https://maps.googleapis.com/maps/api/js?key=AIzaSyB8LykWBK3Szo9MB9xpomRaom73FDr0K4M&loading=async&callback=showProbeMap'
+  document.head.append(script)
+}
+
+function chooseProbe(id,index,showPopup=true) {
+  active = index
+  selected = id
+  display()
+  if (showPopup) mapUI?.open()
+}
+function createProbeMap(g) {
+  const root = $('#google-map')
+  const map = new g.Map(root,{
+    center:{lat:17,lng:10},zoom:1,minZoom:0,maxZoom:17,
+    streetViewControl:false,mapTypeControl:false,fullscreenControl:true,
+    zoomControl:true,gestureHandling:'cooperative',clickableIcons:false,
+    styles:[
+      {featureType:'poi',stylers:[{visibility:'off'}]},
+      {featureType:'transit',stylers:[{visibility:'off'}]},
+      {featureType:'water',stylers:[{color:'#c9e1f7'}]},
+      {featureType:'landscape',stylers:[{color:'#f3f6f9'}]}
+    ]
+  })
+  const popup = new g.InfoWindow({maxWidth:305,ariaLabel:'Location timings'})
+  const layer = $('#layer')
+  const probe = row=>({lat:row.y,lng:row.x})
+  const edge = row=>row.dest && ({lat:row.dest.lat,lng:row.dest.long})
+  let overlays = [], points = [], previous, lastMode, anchor
+  const overlay = new g.OverlayView()
+  const holder = document.createElement('div')
+  holder.style.position = 'absolute'
+  overlay.onAdd = ()=>overlay.getPanes().overlayMouseTarget.append(holder)
+  overlay.onRemove = ()=>holder.remove()
+  // Place labels away from collisions and draw short leaders back to exact coordinates.
+  overlay.draw = ()=>{
+    const projection = overlay.getProjection()
+    if (!projection || !points.length) return
+    const occupied = []
+    const width = root.clientWidth
+    for (const {position,button,leader,chosen} of points) {
+      const loc = new g.LatLng(position)
+      const p = projection.fromLatLngToDivPixel(loc)
+      const screen = projection.fromLatLngToContainerPixel(loc)
+      const compact = width<480 && !chosen && map.getZoom()<3
+      button.classList.toggle('compact',compact)
+      const w = button.offsetWidth || 58, h = button.offsetHeight || 26
+      let dy = 0
+      for (const shift of [0,-1,1,-2,2,-3,3,-4,4]) {
+        dy = shift*(h+4)
+        if (screen.y+dy<h/2 || screen.y+dy>root.clientHeight-h/2) continue
+        if (!occupied.some(o=>Math.abs(o.x-p.x)<(w+o.w)/2+3 && Math.abs(o.y-p.y-dy)<(h+o.h)/2+3)) break
+      }
+      if (screen.y<0 || screen.y>root.clientHeight) dy=0
+      occupied.push({x:p.x,y:p.y+dy,w,h})
+      button.style.left = p.x+'px'
+      button.style.top = p.y+dy+'px'
+      leader.style.cssText = 'position:absolute;pointer-events:none;background:#526783;width:1px;left:'+p.x+'px;top:'+(p.y+Math.min(0,dy))+'px;height:'+Math.abs(dy)+'px'
+    }
+  }
+  overlay.setMap(map)
+  function fit() {
+    if (!points.length) return
+    const bounds = new g.LatLngBounds()
+    points.forEach(p=>bounds.extend(p.position))
+    for (const row of reports[active].rows.values()) {
+      bounds.extend(probe(row))
+      if (row.dest) bounds.extend(edge(row))
+    }
+    map.fitBounds(bounds,35)
+  }
+  function open() {
+    if (!anchor) return
+    const r = reports[active].rows.get(selected)
+    const lines = [...phases,'total'].map(k=>'<div><span>'+labels[k]+'</span><b>'+ms(r.time[k])+'</b></div>').join('')
+    popup.setContent('<div class="map-info"><h3>'+escapeText(r.name)+' → '+escapeText(r.city)+'</h3><p>'+
+      escapeText(r.ip)+'<br>'+escapeText(r.org)+'</p>'+lines+'</div>')
+    popup.setPosition(anchor)
+    popup.open({map,shouldFocus:false})
+  }
+  function render(rows) {
+    const compare = reports.length===2
+    layer.querySelector('[value="compare"]').disabled = !compare
+    if (!compare && layer.value==='compare') layer.value='latency'
+    const mode = layer.value
+    $('#map-note').textContent = {latency:'Select a probe for timings',routes:'Blue rings mark destinations',edges:'Estimated edge locations',compare:'Site A / Site B · ms'}[mode]
+    popup.close()
+    overlays.forEach(o=>o.setMap(null))
+    overlays = []
+    holder.replaceChildren()
+    points = []
+    const show = mode==='compare' ? [...rows,...reports[1-active].rows.values()].filter((r,i,list)=>list.findIndex(s=>s.id===r.id)===i) : [...rows]
+    show.sort((a,b)=>Number(b.id===selected)-Number(a.id===selected))
+    for (const r of show) {
+      const chosen = r.id===selected
+      const position = mode==='edges' && r.dest ? edge(r) : probe(r)
+      if (chosen) anchor = position
+      if (r.dest && (mode==='routes'||(chosen && mode==='latency'))) {
+        overlays.push(new g.Polyline({map,path:[probe(r),edge(r)],geodesic:true,strokeColor:'#185bee',strokeWeight:chosen?3:2,strokeOpacity:chosen?1:.62,clickable:false,
+          icons:[{icon:{path:g.SymbolPath.CIRCLE,scale:10,strokeColor:'#185bee',strokeWeight:2,fillOpacity:0},offset:'100%'}]}))
+      }
+      const button = document.createElement('button')
+      const leader = document.createElement('span')
+      const value = r.time[metric]
+      button.className = 'probe-label'
+      button.style.setProperty('--c',color(value))
+      button.setAttribute('aria-pressed',String(chosen))
+      button.textContent = mode==='compare' ? reports.map(s=>{
+        const n = s.rows.get(r.id)?.time[metric]
+        return n==null?'—':Math.round(n)
+      }).join(' / ') : mode==='edges' ? (r.dest?r.city:'Unknown') : ms(value)
+      button.title = r.name+' → '+r.city+' · '+labels[metric]+' '+ms(value)
+      button.setAttribute('aria-label',button.title)
+      button.onclick = ()=>chooseProbe(r.id,reports[active].rows.has(r.id)?active:1-active)
+      g.OverlayView.preventMapHitsAndGesturesFrom(button)
+      holder.append(leader,button)
+      points.push({position,button,leader,chosen})
+    }
+    overlay.draw()
+    if (previous!==reports || lastMode!==mode) fit()
+    previous=reports
+    lastMode=mode
+  }
+  $('#fit').onclick = ()=>{popup.close();fit()}
+  layer.onchange = ()=>display()
+  map.addListener('click',()=>popup.close())
+  return {render,open}
+}
+
 function display() {
   $('#results').hidden = !reports.length
   if (!reports.length) return
@@ -147,9 +300,11 @@ function display() {
       selected = el.dataset.id
       const cls = el.classList.contains('dot')?'.dot':'.row'
       display()
+      mapUI?.open()
       $(cls+'[data-id="'+selected+'"]').focus({preventScroll:true})
     }
   })
+  mapUI?.render(rows)
   table()
 }
 
@@ -172,11 +327,15 @@ function table() {
     if (!row) return '<tr><td>'+siteLabel(i)+escapeText(reports[1-i].rows.get(id).name)+'</td><td colspan="8">No measurement</td></tr>'
     const t = row.time
     const bars = phases.map((k,j)=>'<span title="'+labels[k]+' '+ms(t[k])+'" style="--c:'+colors[j]+';--w:'+100*t[k]/max+'%"></span>').join('')
-    return '<tr><td>'+siteLabel(i)+escapeText(row.name)+'</td><td>'+escapeText(row.city)+'<br><small>'+escapeText(row.ip)+'</small></td>'+
+    return '<tr class="'+(row.id===selected && i===active?'chosen':'')+'"><td><button class="probe-link" data-probe="'+row.id+'" data-site="'+i+'">'+siteLabel(i)+escapeText(row.name)+'</button></td><td>'+escapeText(row.city)+'<br><small>'+escapeText(row.ip)+'</small></td>'+
       [...phases,'total'].map(k=>'<td>'+(k===metric?'<i style="--c:'+color(t[k])+'"></i>':'')+
         (t[k]==null?'—':Math.round(t[k]))+'</td>').join('')+'<td><div class="bar">'+bars+'</div></td></tr>'
   }).join('')).join('')
   $('table').innerHTML = '<thead><tr>'+head+'</tr></thead><tbody>'+body+'</tbody>'
+  document.querySelectorAll('[data-probe]').forEach(btn=>btn.onclick=()=>{
+    chooseProbe(btn.dataset.probe,Number(btn.dataset.site))
+    $(mapUI?'#google-map':'#map').scrollIntoView({block:'center'})
+  })
   document.querySelectorAll('[data-sort]').forEach(btn=>btn.onclick=()=>{
     direction = order===btn.dataset.sort ? -direction : 1
     order = btn.dataset.sort
@@ -295,5 +454,8 @@ function init() {
   status.textContent = 'Example report · Saved measurements from 10 locations. Run a test to refresh.'
   display()
 }
-if (typeof document !== 'undefined') init()
+if (typeof document !== 'undefined') {
+  init()
+  loadGoogleMap()
+}
 if (typeof module !== 'undefined') module.exports = {target,normalize,request,median,csvCell,escapeText}
