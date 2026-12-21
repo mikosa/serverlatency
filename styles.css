@@ -55,11 +55,11 @@ summary{padding:20px;font-size:17px}
 summary:after{content:'+';margin-left:auto}
 details[open] summary:after{content:'−'}
 .scroll{overflow:auto}
-table{width:100%;border-collapse:collapse;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums;font-size:14px}
-td,th{padding:12px 16px;border-top:1px solid #e5ebf4}
-th{background:#f6f9fd}
-th button{border:0;background:none;padding:0}
-td:first-child,th:first-child{text-align:left}
+.scroll table{width:100%;border-collapse:collapse;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums;font-size:14px}
+.scroll td,.scroll th{padding:12px 16px;border-top:1px solid #e5ebf4}
+.scroll th{background:#f6f9fd}
+.scroll th button{border:0;background:none;padding:0}
+.scroll td:first-child,.scroll th:first-child{text-align:left}
 #guide{width:min(620px,95vw);max-height:90vh;max-height:90dvh;padding:0;border:0;border-radius:18px;color:inherit;box-shadow:0 24px 80px #0d203745;overscroll-behavior:contain}
 #guide::backdrop{background:#09173099;backdrop-filter:blur(3px)}
 body:has(#guide[open]){overflow:hidden}
@@ -157,15 +157,15 @@ body{margin:0}
 
 #map:has(.dot:not(.active):hover) .active:after{display:none}
 
-td:nth-child(2){text-align:left}
+.scroll td:nth-child(2){text-align:left}
 
-td{max-width:260px;white-space:normal;overflow-wrap:anywhere;min-width:86px}
+.scroll td{max-width:260px;white-space:normal;overflow-wrap:anywhere;min-width:86px}
 
-td:first-child{min-width:135px}
+.scroll td:first-child{min-width:135px}
 
-td:nth-child(2){min-width:168px}
+.scroll td:nth-child(2){min-width:168px}
 
-td:last-child{min-width:170px}
+.scroll td:last-child{min-width:170px}
 
 .bar{display:flex;height:10px;border-radius:3px;overflow:hidden}
 
@@ -212,7 +212,7 @@ nav .badge{display:none}
 .map-info div{display:flex;justify-content:space-between;gap:14px}
 .map-info p{font-size:13px;margin:3px 0 7px}
 .probe-link{background:transparent;text-align:left;border:0;padding:4px;color:#144dc5}
-tr.chosen{background:#eff5ff}
+.scroll tr.chosen{background:#eff5ff}
 @media(max-width:650px){#map-tools{padding:0 14px 12px}#map-note{width:100%}#google-map{height:365px}}
 
 #google-map .probe-label{z-index:2}

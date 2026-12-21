@@ -315,8 +315,8 @@ function display() {
       $(cls+'[data-id="'+selected+'"]').focus({preventScroll:true})
     }
   })
-  mapUI?.render(rows)
   table()
+  mapUI?.render(rows)
 }
 
 function table() {
@@ -342,7 +342,7 @@ function table() {
       [...phases,'total'].map(k=>'<td>'+(k===metric?'<i style="--c:'+color(t[k])+'"></i>':'')+
         (t[k]==null?'—':Math.round(t[k]))+'</td>').join('')+'<td><div class="bar">'+bars+'</div></td></tr>'
   }).join('')).join('')
-  $('table').innerHTML = '<thead><tr>'+head+'</tr></thead><tbody>'+body+'</tbody>'
+  $('#timings').innerHTML = '<thead><tr>'+head+'</tr></thead><tbody>'+body+'</tbody>'
   document.querySelectorAll('[data-probe]').forEach(btn=>btn.onclick=()=>{
     chooseProbe(btn.dataset.probe,Number(btn.dataset.site))
     $(mapUI?'#google-map':'#map').scrollIntoView({block:'center'})
